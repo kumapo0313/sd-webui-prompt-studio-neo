@@ -25,6 +25,7 @@
                             v-model:auto-remove-lora-after-comma="autoRemoveLoraAfterComma"
                             v-model:use-novel-ai-weight-symbol="useNovelAiWeightSymbol"
                             v-model:auto-remove-before-line-comma="autoRemoveBeforeLineComma"
+                            v-model:disable-auto-format="disableAutoFormat"
                             :hide-default-input="item.hideDefaultInput"
                             @update:hide-default-input="onUpdateHideDefaultInput(item.id, $event)"
                             :auto-load-webui-prompt="item.autoLoadWebuiPrompt"
@@ -321,6 +322,7 @@ export default {
             autoRemoveLoraAfterComma: false,
             useNovelAiWeightSymbol: false,
             autoRemoveBeforeLineComma: false,
+            disableAutoFormat: false,
             // hideDefaultInput: false,
             enableTooltip: true,
             tagCompleteFile: '',
@@ -551,6 +553,15 @@ export default {
                 })
             }
         },
+        disableAutoFormat: {
+            handler: function (val, oldVal) {
+                if (!this.startWatchSave) return
+                console.log('onDisableAutoFormatChange', val)
+                this.gradioAPI.setData('disableAutoFormat', val).then(data => {
+                }).catch(err => {
+                })
+            }
+        },
         /*hideDefaultInput: {
             handler: function (val, oldVal) {
                 if (!this.startWatchSave) return
@@ -718,7 +729,7 @@ export default {
         },
         init() {
             this.loadExtraNetworks()
-            let dataListsKeys = ['languageCode', 'autoTranslate', 'autoTranslateToEnglish', 'autoTranslateToLocal', 'autoRemoveSpace', 'autoRemoveLastComma', 'autoKeepWeightZero', 'autoKeepWeightOne', 'autoBreakBeforeWrap', 'autoBreakAfterWrap', 'visualBreakSeparator', 'autoRemoveLoraBeforeComma', 'autoRemoveLoraAfterComma', 'useNovelAiWeightSymbol', 'autoRemoveBeforeLineComma', /*'hideDefaultInput', */'translateApi', 'enableTooltip', 'tagCompleteFile', 'onlyCsvOnAuto', 'extensionSelect.minimalist', 'groupTagsColor', 'groupTagsTranslate', 'blacklist', 'cancelBlacklistConfirm', 'hotkey', 'extraNetworksWidth', 'extraNetworksHeight']
+            let dataListsKeys = ['languageCode', 'autoTranslate', 'autoTranslateToEnglish', 'autoTranslateToLocal', 'autoRemoveSpace', 'autoRemoveLastComma', 'autoKeepWeightZero', 'autoKeepWeightOne', 'autoBreakBeforeWrap', 'autoBreakAfterWrap', 'visualBreakSeparator', 'autoRemoveLoraBeforeComma', 'autoRemoveLoraAfterComma', 'useNovelAiWeightSymbol', 'autoRemoveBeforeLineComma', 'disableAutoFormat', /*'hideDefaultInput', */'translateApi', 'enableTooltip', 'tagCompleteFile', 'onlyCsvOnAuto', 'extensionSelect.minimalist', 'groupTagsColor', 'groupTagsTranslate', 'blacklist', 'cancelBlacklistConfirm', 'hotkey', 'extraNetworksWidth', 'extraNetworksHeight']
             this.prompts.forEach(item => {
                 dataListsKeys.push(item.hideDefaultInputKey)
                 dataListsKeys.push(item.autoLoadWebuiPromptKey)
@@ -809,6 +820,9 @@ export default {
                 }
                 if (data.autoRemoveBeforeLineComma !== null) {
                     this.autoRemoveBeforeLineComma = data.autoRemoveBeforeLineComma
+                }
+                if (data.disableAutoFormat !== null && data.disableAutoFormat !== undefined) {
+                    this.disableAutoFormat = data.disableAutoFormat
                 }
                 /*if (data.hideDefaultInput !== null) {
                     this.hideDefaultInput = data.hideDefaultInput

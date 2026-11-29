@@ -138,6 +138,11 @@
                                  v-tooltip="getLang('favorite')" @click="$emit('click:showFavorite', $event)">
                                 <icon-svg class="hover-scale-120" name="favorite"/>
                             </div>
+                            <div :class="['extend-btn-item', 'format-toggle', disableAutoFormat ? 'format-off' : '']"
+                                 v-tooltip="getLang(disableAutoFormat ? 'auto_format_disabled' : 'auto_format_enabled')"
+                                 @click="$emit('update:disableAutoFormat', !disableAutoFormat)">
+                                <icon-svg class="hover-scale-120" name="format"/>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -675,6 +680,10 @@ export default {
             type: Boolean,
             default: false,
         },
+        disableAutoFormat: {
+            type: Boolean,
+            default: false,
+        },
         hideDefaultInput: {
             type: Boolean,
             default: false,
@@ -768,7 +777,7 @@ export default {
             default: () => ({}),
         }
     },
-    emits: ['update:languageCode', 'update:autoTranslate', 'update:autoTranslateToEnglish', 'update:autoTranslateToLocal', 'update:autoRemoveSpace', 'update:autoRemoveLastComma', 'update:autoKeepWeightZero', 'update:autoKeepWeightOne', 'update:hideDefaultInput', 'update:hidePanel', 'update:enableTooltip', 'update:translateApi', 'click:translateApi', 'click:promptFormat', 'click:blacklist', 'click:hotkey', 'click:selectTheme', 'click:switchTheme', 'click:showAbout', 'click:selectLanguage', 'click:showHistory', 'click:showFavorite', 'refreshFavorites', 'click:showChatgpt', 'update:hideGroupTags', 'update:groupTagsColor', 'update:blacklist', 'showExtraNetworks', 'hideExtraNetworks', 'refreshExtraNetworks', 'update:extraNetworksWidth', 'update:extraNetworksHeight', 'update:autoLoadWebuiPrompt'],
+    emits: ['update:disableAutoFormat', 'update:languageCode','update:autoTranslate', 'update:autoTranslateToEnglish', 'update:autoTranslateToLocal', 'update:autoRemoveSpace', 'update:autoRemoveLastComma', 'update:autoKeepWeightZero', 'update:autoKeepWeightOne', 'update:hideDefaultInput', 'update:hidePanel', 'update:enableTooltip', 'update:translateApi', 'click:translateApi', 'click:promptFormat', 'click:blacklist', 'click:hotkey', 'click:selectTheme', 'click:switchTheme', 'click:showAbout', 'click:selectLanguage', 'click:showHistory', 'click:showFavorite', 'refreshFavorites', 'click:showChatgpt', 'update:hideGroupTags', 'update:groupTagsColor', 'update:blacklist', 'showExtraNetworks', 'hideExtraNetworks', 'refreshExtraNetworks', 'update:extraNetworksWidth', 'update:extraNetworksHeight', 'update:autoLoadWebuiPrompt'],
     data() {
         return {
             prompt: '',
@@ -925,7 +934,7 @@ export default {
             // Import external text without reformatting it: Forge's LoRA toggle
             // removes activation text only when its original suffix matches exactly.
             // Manual edits and blacklist filtering are intentional and still write back.
-            let writePrompt = this.textareaEditedByUser
+            let writePrompt = this.textareaEditedByUser && !this.disableAutoFormat
             this.textareaEditedByUser = false
             for (let index in tags) {
                 let tag = tags[index]
@@ -1633,3 +1642,22 @@ export default {
     },
 }
 </script>
+<style scoped>
+.format-toggle {
+    position: relative;
+}
+.format-toggle.format-off > .icon-svg {
+    opacity: 0.45;
+}
+.format-toggle.format-off::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 120%;
+    height: 2px;
+    background: var(--physton-common-red, #e53935);
+    transform: translate(-50%, -50%) rotate(-45deg);
+    pointer-events: none;
+}
+</style>
