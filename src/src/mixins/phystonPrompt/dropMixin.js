@@ -38,6 +38,7 @@ export default {
         },
         onDropMouseDown(e) {
             if (this.droping) return
+            if (this.disableAutoFormat) return
             this._dropOver()
             this.dropOffsetX = e.clientX - e.layerX
             this.dropOffsetY = e.clientY - e.layerY

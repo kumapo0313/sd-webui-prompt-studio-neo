@@ -47,7 +47,7 @@
                                          @click="$emit('click:switchTheme', $event)">
                                         <icon-svg class="hover-scale-120" :name="theme === 'dark' ? 'sun': 'moon'"/>
                                     </div>
-                                    <div class="extend-btn-item"
+                                    <div class="extend-btn-item" :class="{'format-locked': disableAutoFormat}"
                                          v-tooltip="'Quality Presets'"
                                          @click="$emit('click:qualityPresets', $event)">
                                         <icon-svg class="hover-scale-120" name="quality"/>
@@ -147,7 +147,7 @@
                     </div>
                 </div>
                 <template v-if="!isEnglish">
-                    <div class="prompt-header-extend">
+                    <div class="prompt-header-extend" :class="{'format-locked': disableAutoFormat}">
                         <div class="extend-content">
                             <div class="extend-btn-group">
                                 <template v-if="canOneTranslate">
@@ -185,7 +185,7 @@
                                  @click="onCopyAllTagsClick">
                                 <icon-svg class="hover-scale-120" name="copy"/>
                             </div>
-                            <div class="extend-btn-item" v-tooltip="getLang('delete_all_keywords')"
+                            <div class="extend-btn-item" :class="{'format-locked': disableAutoFormat}" v-tooltip="getLang('delete_all_keywords')"
                                  @click="onDeleteAllTagsClick">
                                 <icon-svg class="hover-scale-120" name="remove"/>
                             </div>
@@ -202,7 +202,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="prompt-header-extend" v-if="!neg">
+                <div class="prompt-header-extend" v-if="!neg" :class="{'format-locked': disableAutoFormat}">
                     <div class="extend-content">
                         <div class="extend-btn-group">
                             <div class="extend-btn-item" v-tooltip="getLang('use_chatgpt_gen_prompts')"
@@ -237,6 +237,8 @@
                             </label>
                         </div>
                         <textarea type="text" class="scroll-hide svelte-4xt1ch input-tag-append" ref="promptTagAppend"
+                                  :class="{'format-locked': disableAutoFormat}"
+                                  :disabled="disableAutoFormat"
                                   :placeholder="getLang('please_enter_new_keyword')"
                                   v-tooltip="getLang('enter_to_add')"
                                   @focus="onAppendTagFocus"
@@ -291,7 +293,7 @@
                 </div>
             </div>
             <div
-                :class="['prompt-tags', droping ? 'droping': '', (dropIsSelecting || (dropIsEnd && dropTags.length)) ? 'selecting' : '']"
+                :class="['prompt-tags', droping ? 'droping': '', (dropIsSelecting || (dropIsEnd && dropTags.length)) ? 'selecting' : '', disableAutoFormat ? 'tags-readonly' : '']"
                 ref="promptTags"
                 @mousedown="onDropMouseDown"
                 @mousemove="onDropMouseMove"
@@ -487,7 +489,7 @@
                             <div class="sub-group-body" v-if="item.tabKey == groupTagsActive">
                                 <div v-for="(group, subIndex) in item.groups" :key="subIndex" :class="['sub-group-main', group.tabKey == subGroupTagsActive ? 'active' : '']">
                                     <Transition name="fade">
-                                        <div class="group-tags" v-if="group.tabKey == subGroupTagsActive">
+                                        <div :class="['group-tags', disableAutoFormat ? 'format-locked' : '']" v-if="group.tabKey == subGroupTagsActive">
                                             <div v-if="group.type === 'extraNetworks'" class="group-extra-network"
                                                  v-for="extraData in group.datas" :key="extraData.name"
                                                  @click="onClickGroupTagExtraNetwork(extraData, item, group)"
@@ -801,6 +803,15 @@ export default {
         },
     },
     watch: {
+        disableAutoFormat(val) {
+            if (this.sortable) this.sortable.option('disabled', val)
+            if (val) {
+                // Close anything that could still edit the tags.
+                this.editing = {}
+                this.showExtendId = ''
+                this._dropOver()
+            }
+        },
         loras: {
             handler() {
                 this.tags.forEach((tag) => {
@@ -898,8 +909,13 @@ export default {
                 this._onTextareaChange(event)
             }, 100)
         },
-        _onTextareaChange(event) {
+        _onTextareaChange(event, force = false) {
             console.log('onTextareaChange', event)
+            if (force) {
+                // Resync after a blocked rewrite: the tag list must match the textarea again.
+                this._parseTextareaToTags(event)
+                return
+            }
             const autocompleteParent = this.textarea.parentElement.getElementsByClassName('autocompleteParent')
             if (autocompleteParent.length) {
                 if (autocompleteParent[0].style.display !== 'none') return
@@ -915,6 +931,10 @@ export default {
                 this.textareaEditedByUser = false
                 return
             }
+            this._parseTextareaToTags(event)
+        },
+        _parseTextareaToTags(event) {
+            let value = this.textarea.value.trim()
             let tags = common.splitTags(value, this.autoBreakBeforeWrap, this.autoBreakAfterWrap)
 
             let disabledTags = []
@@ -952,7 +972,8 @@ export default {
                     const localValue = find ? find.localValue : ''
                     const disabled = find ? find.disabled : false
                     const index = this._appendTag(tag, localValue, disabled, -1, 'text')
-                    if (index === -1) writePrompt = true
+                    // With auto format off the textarea is never rewritten, not even for blacklist filtering.
+                    if (index === -1 && !this.disableAutoFormat) writePrompt = true
                     if (!find && index !== -1) indexes.push(index)
                 }
             }
@@ -1091,6 +1112,16 @@ export default {
             return prompts.join('')
         },
         updatePrompt() {
+            if (this.disableAutoFormat) {
+                // Auto format is off: never rewrite the textarea. Whatever changed the tags
+                // (tag list, group tags, presets, settings) is undone by re-reading the textarea.
+                if (this.genPrompt() !== this.textarea.value) {
+                    this.$toastr.warning(this.getLang('auto_format_blocked'))
+                }
+                this.textareaEditedByUser = false
+                this._onTextareaChange(null, true)
+                return
+            }
             let insertWrapIndexes = []
             let length = this.tags.length
             for (let i = 0; i < length; i++) {
@@ -1188,6 +1219,7 @@ export default {
         },
         initSortable() {
             this.sortable = Sortable.create(this.$refs.promptTagsList, {
+                disabled: this.disableAutoFormat,
                 animation: 150,
                 // Use prompt-tag-main as the drag handle so BREAK/AND remains draggable
                 // even when external theme CSS affects prompt-tag-value internals.
@@ -1659,5 +1691,17 @@ export default {
     background: var(--physton-common-red, #e53935);
     transform: translate(-50%, -50%) rotate(-45deg);
     pointer-events: none;
+}
+/* Auto format off: the tags are shown but cannot be changed, and inserting is off. */
+.format-locked {
+    opacity: 0.4;
+    pointer-events: none;
+    cursor: not-allowed;
+}
+.prompt-tags.tags-readonly .prompt-tags-list > * {
+    pointer-events: none;
+}
+.prompt-tags.tags-readonly .prompt-tags-list {
+    opacity: 0.75;
 }
 </style>
