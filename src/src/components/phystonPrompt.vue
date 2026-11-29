@@ -141,7 +141,7 @@
                             <div :class="['extend-btn-item', 'format-toggle', disableAutoFormat ? 'format-off' : '']"
                                  v-tooltip="getLang(disableAutoFormat ? 'auto_format_disabled' : 'auto_format_enabled')"
                                  @click="$emit('update:disableAutoFormat', !disableAutoFormat)">
-                                <icon-svg class="hover-scale-120" name="format"/>
+                                <icon-svg class="hover-scale-120" :name="disableAutoFormat ? 'auto-format-off' : 'auto-format'"/>
                             </div>
                         </div>
                     </div>
@@ -1675,22 +1675,18 @@ export default {
 }
 </script>
 <style scoped>
-.format-toggle {
-    position: relative;
+/* Same size and colour as the history/favorite buttons next to it (main.less, --pp-ph-ebi-*). */
+.format-toggle :deep(svg) {
+    width: auto;
+    height: 18px;
+    padding: var(--iconSvg-padding);
+    box-sizing: var(--iconSvg-box-sizing);
 }
-.format-toggle.format-off > .icon-svg {
-    opacity: 0.45;
+.format-toggle :deep(svg path) {
+    fill: #02b7fd;
 }
-.format-toggle.format-off::after {
-    content: '';
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 120%;
-    height: 2px;
-    background: var(--physton-common-red, #e53935);
-    transform: translate(-50%, -50%) rotate(-45deg);
-    pointer-events: none;
+.format-toggle.format-off :deep(svg path) {
+    fill: var(--physton-common-red, #d81e06);
 }
 /* Auto format off: the tags are shown but cannot be changed, and inserting is off. */
 .format-locked {
